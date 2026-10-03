@@ -74,7 +74,7 @@ except FileNotFoundError:
 
 # Info
 # print(battery_metadata.info())
-print(battery_observations.info())
+# print(battery_observations.info())
 # print(test_batteries.info())
 # print(train_batteries.info())
 # print(validation_batteries.info())
@@ -123,18 +123,27 @@ observations_with_split = battery_observations.merge(
 # Remaining Useful Cycle
 
 ruc_grouped_by_dataset_split_mean = observations_with_split.groupby("dataset_split")["remaining_useful_cycles"].apply(lambda x : x.isna().mean() * 100)
-# print(ruc_grouped_by_dataset_split_mean)
+print(ruc_grouped_by_dataset_split_mean)
 
 ruc_grouped_by_dataset_split_sum = observations_with_split.groupby("dataset_split")["remaining_useful_cycles"].apply(lambda x : x.isna().sum())
-# print(ruc_grouped_by_dataset_split_sum)
+print(ruc_grouped_by_dataset_split_sum)
 
 
 # Remaining Useful EFC
 
 rue_grouped_by_dataset_split_mean = observations_with_split.groupby("dataset_split")["remaining_useful_efc"].apply(lambda x : x.isna().mean() * 100)
-# print(rue_grouped_by_dataset_split_mean)
+print(rue_grouped_by_dataset_split_mean)
 
 rue_grouped_by_dataset_split_sum = observations_with_split.groupby("dataset_split")["remaining_useful_efc"].apply(lambda x : x.isna().sum())
-# print(rue_grouped_by_dataset_split_sum)
+print(rue_grouped_by_dataset_split_sum)
 
 # The numbers match for both RUC and RUE
+
+
+# Pack Temperature in Celsius
+
+pack_temp_grouped_by_dataset_split_mean = observations_with_split.groupby("dataset_split")["pack_temp_c"].apply(lambda x : x.isna().mean() * 100)
+print(pack_temp_grouped_by_dataset_split_mean)
+
+pack_temp_grouped_by_dataset_split_sum = observations_with_split.groupby("dataset_split")["pack_temp_c"].apply(lambda x : x.isna().sum())
+print(pack_temp_grouped_by_dataset_split_sum)
