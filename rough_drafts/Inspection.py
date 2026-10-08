@@ -12,11 +12,11 @@ pd.set_option("display.width", None)
 # ===========================================================================
 
 try:
-    battery_metadata = pd.read_csv(r"datasets\battery_metadata.csv")
-    battery_observations = pd.read_csv(r"datasets\battery_observations.csv")
-    test_batteries = pd.read_csv(r"datasets\test_batteries.csv")
-    train_batteries = pd.read_csv(r"datasets\train_batteries.csv")
-    validation_batteries = pd.read_csv(r"datasets\validation_batteries.csv")
+    battery_metadata = pd.read_csv(r"../datasets/battery_metadata.csv")
+    battery_observations = pd.read_csv(r"../datasets/battery_observations.csv")
+    test_batteries = pd.read_csv(r"../datasets/test_batteries.csv")
+    train_batteries = pd.read_csv(r"../datasets/train_batteries.csv")
+    validation_batteries = pd.read_csv(r"../datasets/validation_batteries.csv")
 
 except FileNotFoundError:
     print("File not found")
