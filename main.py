@@ -27,6 +27,8 @@ def main():
         validation_batteries
     ) = load_datasets(data_dir)
 
+    print("Raw observations:", battery_observations.shape)
+
 
     # --------------------------------------------------
     # 3. Clean
@@ -34,6 +36,12 @@ def main():
 
     battery_observations_clean = clean_pack_temperature(
         battery_observations
+    )
+
+    print("After cleaning:", battery_observations_clean.shape)
+    print(
+        "Missing pack temperature:",
+        battery_observations_clean["pack_temp_c"].isna().sum()
     )
 
 
@@ -44,6 +52,8 @@ def main():
     battery_data = engineer_features(
         battery_observations_clean
     )
+
+    print("After feature engineering:", battery_data.shape)
 
 
     # --------------------------------------------------
