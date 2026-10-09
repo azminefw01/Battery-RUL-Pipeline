@@ -30,6 +30,47 @@ def main():
 
     battery_data = engineer_features(battery_data)
 
+    # print("\n--- Pipeline Validation ---")
+    #
+    # print("Dataset shape:", battery_data.shape)
+    #
+    # print(
+    #     "Unique batteries:",
+    #     battery_data["battery_id"].nunique()
+    # )
+    #
+    # print(
+    #     "Duplicate rows:",
+    #     battery_data.duplicated().sum()
+    # )
+    #
+    # print("\nMissing values in engineered features:")
+    #
+    # engineered_columns = [
+    #     "max_cycle",
+    #     "cycle_progress",
+    #     "initial_soh",
+    #     "soh_degradation",
+    #     "previous_soh",
+    #     "soh_change",
+    #     "cycle_gap",
+    #     "soh_change_per_cycle",
+    #     "soh_change_per_hour",
+    #     "efc_change",
+    #     "efc_change_per_cycle",
+    #     "average_discharge_power_kw",
+    #     "average_charge_power_kw",
+    #     "pack_temp_rise_c",
+    #     "discharge_utilization_pct",
+    #     "charge_time_fraction"
+    # ]
+    #
+    # print(
+    #     battery_data[engineered_columns]
+    #     .isna()
+    #     .sum()
+    # )
+
     # print(
     #     battery_data[
     #         [
@@ -110,18 +151,29 @@ def main():
     #     ].head(10)
     # )
 
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "energy_discharged_kwh",
+    #             "nominal_capacity_kwh",
+    #             "discharge_utilization_pct",
+    #             "charge_duration_min",
+    #             "discharge_duration_min",
+    #             "charge_time_fraction"
+    #         ]
+    #     ].head(10)
+    # )
+
+    import numpy as np
+
+    numeric_data = battery_data.select_dtypes(
+        include="number"
+    )
+
     print(
-        battery_data[
-            [
-                "battery_id",
-                "energy_discharged_kwh",
-                "nominal_capacity_kwh",
-                "discharge_utilization_pct",
-                "charge_duration_min",
-                "discharge_duration_min",
-                "charge_time_fraction"
-            ]
-        ].head(10)
+        "Infinite numeric values:",
+        np.isinf(numeric_data.to_numpy()).sum()
     )
 
 
