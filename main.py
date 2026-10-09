@@ -1,3 +1,6 @@
+import pandas as pd
+import numpy as np
+
 from pathlib import Path
 
 from src.ingestion import load_datasets
@@ -46,7 +49,135 @@ def validate_cleaned_data(battery_data):
             "Duplicate battery-cycle records detected."
         )
 
+    if battery_data["chemistry"].isna().any():
+        raise ValueError(
+            "Some observations have no matched battery metadata."
+        )
+
+    if battery_data["climate_zone"].isna().any():
+        raise ValueError(
+            "Some observations have no matched climate zone."
+        )
+
     print("Cleaned data validation passed.")
+
+
+def validate_engineered_data(battery_data):
+    required_features = [
+        "max_cycle",
+        "cycle_progress",
+        "initial_soh",
+        "soh_degradation",
+        "soh_change",
+        "cycle_gap",
+        "soh_change_per_cycle",
+        "soh_change_per_hour",
+        "efc_change",
+        "efc_change_per_cycle",
+        "average_discharge_power_kw",
+        "average_charge_power_kw",
+        "pack_temp_rise_c",
+        "discharge_utilization_pct",
+        "charge_time_fraction"
+    ]
+
+    missing_features = [
+        column
+        for column in required_features
+        if column not in battery_data.columns
+    ]
+
+    if missing_features:
+        raise ValueError(
+            f"Missing engineered features: {missing_features}"
+        )
+
+    if battery_data["max_cycle"].isna().any():
+        raise ValueError("Missing maximum cycle values.")
+
+    if battery_data["cycle_progress"].isna().any():
+        raise ValueError("Missing cycle progress values.")
+
+    if not battery_data["cycle_progress"].between(0, 1).all():
+        raise ValueError(
+            "Cycle progress contains values outside 0–1."
+        )
+
+    numeric_features = [
+        "cycle_progress",
+        "soh_degradation",
+        "soh_change_per_cycle",
+        "soh_change_per_hour",
+        "efc_change_per_cycle",
+        "average_discharge_power_kw",
+        "average_charge_power_kw",
+        "pack_temp_rise_c",
+        "discharge_utilization_pct",
+        "charge_time_fraction"
+    ]
+
+    infinite_counts = (
+        battery_data[numeric_features]
+        .select_dtypes(include="number")
+        .pipe(lambda df: np.isinf(df).sum())
+    )
+
+    infinite_features = infinite_counts[
+        infinite_counts > 0
+        ]
+
+    if not infinite_features.empty:
+        raise ValueError(
+            f"Infinite values detected: "
+            f"{infinite_features.to_dict()}"
+        )
+
+    expected_missing_features = {
+        "previous_soh",
+        "soh_change",
+        "cycle_gap",
+        "soh_change_per_cycle",
+        "soh_change_per_hour",
+        "efc_change",
+        "efc_change_per_cycle",
+        "pack_temp_c",
+        "pack_temp_rise_c",
+        "remaining_useful_cycles",
+        "remaining_useful_efc"
+    }
+
+    missing_counts = battery_data.isna().sum()
+    missing_counts = missing_counts[missing_counts > 0]
+
+    unexpected_missing = {
+        column: int(count)
+        for column, count in missing_counts.items()
+        if column not in expected_missing_features
+    }
+
+    if unexpected_missing:
+        raise ValueError(
+            f"Unexpected missing values detected: "
+            f"{unexpected_missing}"
+        )
+
+    if "eol_reached" in battery_data.columns:
+        expected_rul_missing = ~battery_data["eol_reached"].astype(bool)
+
+        for column in [
+            "remaining_useful_cycles",
+            "remaining_useful_efc"
+        ]:
+            if not battery_data[column].isna().equals(
+                    expected_rul_missing
+            ):
+                raise ValueError(
+                    f"Unexpected missing-value pattern in {column}."
+                )
+
+    print("Missing-value validation passed.")
+
+    print("Feature engineering validation passed.")
 
 
 def main():
@@ -103,6 +234,8 @@ def main():
     # --------------------------------------------------
 
     battery_data = engineer_features(battery_data)
+
+    validate_engineered_data(battery_data)
 
     print("After feature engineering:", battery_data.shape)
 
