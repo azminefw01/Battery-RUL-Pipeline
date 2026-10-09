@@ -1,7 +1,11 @@
 from pathlib import Path
 
 from src.ingestion import load_datasets
-from src.cleaning import clean_pack_temperature
+from src.cleaning import (
+    clean_timestamp,
+    clean_pack_temperature,
+    merge_metadata,
+)
 from src.feature_engineering import engineer_features
 from src.eda import run_eda
 
@@ -31,17 +35,22 @@ def main():
 
 
     # --------------------------------------------------
-    # 3. Clean
+    # 3. Clean and combine datasets
     # --------------------------------------------------
 
-    battery_observations_clean = clean_pack_temperature(
-        battery_observations
+    battery_data = clean_timestamp(battery_observations)
+
+    battery_data = clean_pack_temperature(battery_data)
+
+    battery_data = merge_metadata(
+        battery_data,
+        battery_metadata
     )
 
-    print("After cleaning:", battery_observations_clean.shape)
+    print("After cleaning and merging:", battery_data.shape)
     print(
         "Missing pack temperature:",
-        battery_observations_clean["pack_temp_c"].isna().sum()
+        battery_data["pack_temp_c"].isna().sum()
     )
 
 
@@ -49,9 +58,7 @@ def main():
     # 4. Feature engineering
     # --------------------------------------------------
 
-    battery_data = engineer_features(
-        battery_observations_clean
-    )
+    battery_data = engineer_features(battery_data)
 
     print("After feature engineering:", battery_data.shape)
 

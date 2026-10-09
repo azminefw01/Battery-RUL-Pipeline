@@ -30,13 +30,96 @@ def main():
 
     battery_data = engineer_features(battery_data)
 
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "cycle_index",
+    #             "max_cycle",
+    #             "cycle_progress"
+    #         ]
+    #     ].head(10)
+    # )
+
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "cycle_index",
+    #             "state_of_health_pct",
+    #             "initial_soh",
+    #             "soh_degradation",
+    #             "previous_soh",
+    #             "soh_change",
+    #             "cycle_gap"
+    #         ]
+    #     ].head(10)
+    # )
+
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "cycle_index",
+    #             "soh_change",
+    #             "cycle_gap",
+    #             "time_since_previous_cycle_hours",
+    #             "soh_change_per_cycle",
+    #             "soh_change_per_hour"
+    #         ]
+    #     ].head(10)
+    # )
+
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "cycle_index",
+    #             "equivalent_full_cycles",
+    #             "cycle_gap",
+    #             "efc_change",
+    #             "efc_change_per_cycle"
+    #         ]
+    #     ].head(10)
+    # )
+
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "cycle_index",
+    #             "energy_discharged_kwh",
+    #             "discharge_duration_min",
+    #             "average_discharge_power_kw",
+    #             "pack_voltage_charge_v",
+    #             "charge_current_a",
+    #             "average_charge_power_kw"
+    #         ]
+    #     ].head(10)
+    # )
+
+    # print(
+    #     battery_data[
+    #         [
+    #             "battery_id",
+    #             "cycle_index",
+    #             "ambient_temp_c",
+    #             "pack_temp_c",
+    #             "pack_temp_rise_c"
+    #         ]
+    #     ].head(10)
+    # )
+
     print(
         battery_data[
             [
                 "battery_id",
-                "cycle_index",
-                "max_cycle",
-                "cycle_progress"
+                "energy_discharged_kwh",
+                "nominal_capacity_kwh",
+                "discharge_utilization_pct",
+                "charge_duration_min",
+                "discharge_duration_min",
+                "charge_time_fraction"
             ]
         ].head(10)
     )
