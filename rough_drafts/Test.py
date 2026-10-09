@@ -7,6 +7,7 @@ from src.cleaning import (
     merge_metadata,
 )
 from src.feature_engineering import engineer_features
+from src.eda import run_eda
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "datasets"
@@ -165,16 +166,19 @@ def main():
     #     ].head(10)
     # )
 
-    import numpy as np
+    # import numpy as np
+    #
+    # numeric_data = battery_data.select_dtypes(
+    #     include="number"
+    # )
+    #
+    # print(
+    #     "Infinite numeric values:",
+    #     np.isinf(numeric_data.to_numpy()).sum()
+    # )
 
-    numeric_data = battery_data.select_dtypes(
-        include="number"
-    )
-
-    print(
-        "Infinite numeric values:",
-        np.isinf(numeric_data.to_numpy()).sum()
-    )
+    # eda_results = run_eda(battery_data)
+    # print(eda_results["battery_summary"].head())
 
 
 if __name__ == "__main__":
