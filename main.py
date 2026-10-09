@@ -237,6 +237,55 @@ def main():
 
     validate_engineered_data(battery_data)
 
+
+    # denominator_checks = {
+    #     "cycle_gap": battery_data["cycle_gap"],
+    #     "time_since_previous_cycle_hours": (
+    #         battery_data["time_since_previous_cycle_hours"]
+    #     ),
+    #     "discharge_duration_min": (
+    #         battery_data["discharge_duration_min"]
+    #     ),
+    #     "nominal_capacity_kwh": (
+    #         battery_data["nominal_capacity_kwh"]
+    #     ),
+    #     "total_operation_time_min": (
+    #             battery_data["charge_duration_min"]
+    #             + battery_data["discharge_duration_min"]
+    #     )
+    # }
+    #
+    # print("\nDenominator validation:")
+    #
+    # for column, values in denominator_checks.items():
+    #     print(
+    #         f"{column}: "
+    #         f"missing={values.isna().sum()}, "
+    #         f"zero={(values == 0).sum()}, "
+    #         f"negative={(values < 0).sum()}"
+    #     )
+    #
+    # calculated_features = [
+    #     "soh_change_per_cycle",
+    #     "soh_change_per_hour",
+    #     "average_discharge_power_kw",
+    #     "average_charge_power_kw",
+    #     "discharge_utilization_pct",
+    #     "charge_time_fraction"
+    # ]
+    #
+    # print("\nCalculated feature diagnostics:")
+    #
+    # for column in calculated_features:
+    #     values = battery_data[column]
+    #
+    #     print(
+    #         f"{column}: "
+    #         f"missing={values.isna().sum()}, "
+    #         f"infinite={np.isinf(values).sum()}"
+    #     )
+
+
     print("After feature engineering:", battery_data.shape)
 
 
