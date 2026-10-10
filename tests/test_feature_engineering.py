@@ -9,6 +9,7 @@ from src.feature_engineering import (
     add_degradation_rate_features,
     add_efc_features,
     add_power_features,
+    add_temperature_features,
 )
 
 
@@ -313,6 +314,52 @@ class TestAddPowerFeatures(unittest.TestCase):
             original
         )
 
+class TestAddTemperatureFeatures(unittest.TestCase):
+
+    def test_temperature_rise_is_calculated_correctly(self):
+        battery_data = pd.DataFrame({
+            "pack_temp_c": [30.0, 20.0, 15.0],
+            "ambient_temp_c": [25.0, 22.0, 15.0]
+        })
+
+        result = add_temperature_features(battery_data)
+
+        self.assertEqual(
+            result["pack_temp_rise_c"].tolist(),
+            [5.0, -2.0, 0.0]
+        )
+
+    def test_missing_temperature_propagates(self):
+        battery_data = pd.DataFrame({
+            "pack_temp_c": [30.0, None],
+            "ambient_temp_c": [25.0, 20.0]
+        })
+
+        result = add_temperature_features(battery_data)
+
+        self.assertEqual(
+            result["pack_temp_rise_c"].iloc[0],
+            5.0
+        )
+
+        self.assertTrue(
+            pd.isna(result["pack_temp_rise_c"].iloc[1])
+        )
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "pack_temp_c": [30.0],
+            "ambient_temp_c": [25.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        add_temperature_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
 
 if __name__ == "__main__":
     unittest.main()
