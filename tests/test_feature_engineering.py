@@ -2,15 +2,12 @@ import unittest
 
 import pandas as pd
 
-from src.feature_engineering import add_lifecycle_features
-from src.feature_engineering import (
-    add_lifecycle_features,
-    add_soh_features,
-)
+
 from src.feature_engineering import (
     add_lifecycle_features,
     add_soh_features,
     add_degradation_rate_features,
+    add_efc_features,
 )
 
 
@@ -195,6 +192,80 @@ class TestAddDegradationRateFeatures(unittest.TestCase):
         original = battery_data.copy(deep=True)
 
         add_degradation_rate_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
+
+class TestAddEfcFeatures(unittest.TestCase):
+
+    def test_efc_features_are_calculated_correctly(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-001"],
+            "cycle_index": [1, 3, 6],
+            "equivalent_full_cycles": [1.0, 3.0, 6.0],
+            "cycle_gap": [None, 2.0, 3.0]
+        })
+
+        result = add_efc_features(battery_data)
+
+        self.assertTrue(
+            pd.isna(result["efc_change"].iloc[0])
+        )
+
+        self.assertEqual(
+            result["efc_change"].iloc[1:].tolist(),
+            [2.0, 3.0]
+        )
+
+        self.assertTrue(
+            pd.isna(result["efc_change_per_cycle"].iloc[0])
+        )
+
+        self.assertEqual(
+            result["efc_change_per_cycle"].iloc[1:].tolist(),
+            [1.0, 1.0]
+        )
+
+    def test_efc_features_are_calculated_per_battery(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-002", "BAT-002"],
+            "cycle_index": [1, 3, 1, 4],
+            "equivalent_full_cycles": [1.0, 3.0, 2.0, 5.0],
+            "cycle_gap": [None, 2.0, None, 3.0]
+        })
+
+        result = add_efc_features(battery_data)
+
+        battery_002 = result[
+            result["battery_id"] == "BAT-002"
+        ]
+
+        self.assertTrue(
+            pd.isna(battery_002["efc_change"].iloc[0])
+        )
+
+        self.assertEqual(
+            battery_002["efc_change"].iloc[1],
+            3.0
+        )
+
+        self.assertEqual(
+            battery_002["efc_change_per_cycle"].iloc[1],
+            1.0
+        )
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001"],
+            "equivalent_full_cycles": [1.0, 3.0],
+            "cycle_gap": [None, 2.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        add_efc_features(battery_data)
 
         pd.testing.assert_frame_equal(
             battery_data,

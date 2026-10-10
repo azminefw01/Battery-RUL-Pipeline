@@ -2,8 +2,6 @@ import unittest
 
 import pandas as pd
 
-from src.cleaning import clean_timestamp
-from src.cleaning import clean_pack_temperature
 from src.cleaning import (
     clean_timestamp,
     clean_pack_temperature,
