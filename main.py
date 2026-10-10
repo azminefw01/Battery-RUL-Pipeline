@@ -62,11 +62,13 @@ def validate_cleaned_data(battery_data):
     print("Cleaned data validation passed.")
 
 
+
 def validate_engineered_data(battery_data):
     required_features = [
         "max_cycle",
         "cycle_progress",
         "initial_soh",
+        "previous_soh",
         "soh_degradation",
         "soh_change",
         "cycle_gap",
@@ -78,19 +80,29 @@ def validate_engineered_data(battery_data):
         "average_charge_power_kw",
         "pack_temp_rise_c",
         "discharge_utilization_pct",
-        "charge_time_fraction"
+        "charge_time_fraction",
     ]
 
-    missing_features = [
+    required_columns = required_features + [
+        "pack_temp_c",
+        "remaining_useful_cycles",
+        "remaining_useful_efc",
+        "eol_reached",
+    ]
+
+    missing_columns = [
         column
-        for column in required_features
+        for column in required_columns
         if column not in battery_data.columns
     ]
 
-    if missing_features:
+    if missing_columns:
         raise ValueError(
-            f"Missing engineered features: {missing_features}"
+            f"Missing engineered features: {missing_columns}"
         )
+
+    if battery_data.empty:
+        raise ValueError("The engineered dataset is empty.")
 
     if battery_data["max_cycle"].isna().any():
         raise ValueError("Missing maximum cycle values.")
@@ -113,23 +125,30 @@ def validate_engineered_data(battery_data):
         "average_charge_power_kw",
         "pack_temp_rise_c",
         "discharge_utilization_pct",
-        "charge_time_fraction"
+        "charge_time_fraction",
     ]
 
-    infinite_counts = (
-        battery_data[numeric_features]
-        .select_dtypes(include="number")
-        .pipe(lambda df: np.isinf(df).sum())
-    )
+    non_numeric_features = [
+        column
+        for column in numeric_features
+        if not pd.api.types.is_numeric_dtype(battery_data[column])
+    ]
 
-    infinite_features = infinite_counts[
-        infinite_counts > 0
-        ]
+    if non_numeric_features:
+        raise ValueError(
+            f"Non-numeric engineered features detected: "
+            f"{non_numeric_features}"
+        )
+
+    infinite_counts = np.isinf(
+        battery_data[numeric_features]
+    ).sum()
+
+    infinite_features = infinite_counts[infinite_counts > 0]
 
     if not infinite_features.empty:
         raise ValueError(
-            f"Infinite values detected: "
-            f"{infinite_features.to_dict()}"
+            f"Infinite values detected: {infinite_features.to_dict()}"
         )
 
     expected_missing_features = {
@@ -143,7 +162,7 @@ def validate_engineered_data(battery_data):
         "pack_temp_c",
         "pack_temp_rise_c",
         "remaining_useful_cycles",
-        "remaining_useful_efc"
+        "remaining_useful_efc",
     }
 
     missing_counts = battery_data.isna().sum()
@@ -157,26 +176,21 @@ def validate_engineered_data(battery_data):
 
     if unexpected_missing:
         raise ValueError(
-            f"Unexpected missing values detected: "
-            f"{unexpected_missing}"
+            f"Unexpected missing values detected: {unexpected_missing}"
         )
 
-    if "eol_reached" in battery_data.columns:
-        expected_rul_missing = ~battery_data["eol_reached"].astype(bool)
+    expected_rul_missing = ~battery_data["eol_reached"].astype(bool)
 
-        for column in [
-            "remaining_useful_cycles",
-            "remaining_useful_efc"
-        ]:
-            if not battery_data[column].isna().equals(
-                    expected_rul_missing
-            ):
-                raise ValueError(
-                    f"Unexpected missing-value pattern in {column}."
-                )
+    for column in [
+        "remaining_useful_cycles",
+        "remaining_useful_efc",
+    ]:
+        if not battery_data[column].isna().equals(expected_rul_missing):
+            raise ValueError(
+                f"Unexpected missing-value pattern in {column}."
+            )
 
     print("Missing-value validation passed.")
-
     print("Feature engineering validation passed.")
 
 

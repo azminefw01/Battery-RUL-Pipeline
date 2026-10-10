@@ -101,6 +101,7 @@ class TestValidateEngineeredData(unittest.TestCase):
             "max_cycle": [2, 2, 1],
             "cycle_progress": [0.5, 1.0, 1.0],
             "initial_soh": [100.0, 100.0, 95.0],
+            "previous_soh": [np.nan, 100.0, np.nan],
             "soh_degradation": [0.0, 1.0, 0.0],
             "soh_change": [np.nan, -1.0, np.nan],
             "cycle_gap": [np.nan, 1.0, np.nan],
