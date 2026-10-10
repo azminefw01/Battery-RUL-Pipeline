@@ -10,6 +10,7 @@ from src.feature_engineering import (
     add_efc_features,
     add_power_features,
     add_temperature_features,
+    add_utilization_features,
 )
 
 
@@ -355,6 +356,45 @@ class TestAddTemperatureFeatures(unittest.TestCase):
         original = battery_data.copy(deep=True)
 
         add_temperature_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
+
+class TestAddUtilizationFeatures(unittest.TestCase):
+
+    def test_utilization_features_are_calculated_correctly(self):
+        battery_data = pd.DataFrame({
+            "energy_discharged_kwh": [30.0, 20.0],
+            "nominal_capacity_kwh": [60.0, 80.0],
+            "charge_duration_min": [40.0, 30.0],
+            "discharge_duration_min": [60.0, 90.0]
+        })
+
+        result = add_utilization_features(battery_data)
+
+        self.assertEqual(
+            result["discharge_utilization_pct"].tolist(),
+            [50.0, 25.0]
+        )
+
+        self.assertEqual(
+            result["charge_time_fraction"].tolist(),
+            [40.0, 25.0]
+        )
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "energy_discharged_kwh": [30.0],
+            "nominal_capacity_kwh": [60.0],
+            "charge_duration_min": [40.0],
+            "discharge_duration_min": [60.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        add_utilization_features(battery_data)
 
         pd.testing.assert_frame_equal(
             battery_data,
