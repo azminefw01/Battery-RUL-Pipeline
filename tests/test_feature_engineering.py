@@ -8,6 +8,7 @@ from src.feature_engineering import (
     add_soh_features,
     add_degradation_rate_features,
     add_efc_features,
+    add_power_features,
 )
 
 
@@ -266,6 +267,46 @@ class TestAddEfcFeatures(unittest.TestCase):
         original = battery_data.copy(deep=True)
 
         add_efc_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
+
+class TestAddPowerFeatures(unittest.TestCase):
+
+    def test_power_features_are_calculated_correctly(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001"],
+            "energy_discharged_kwh": [10.0, 15.0],
+            "discharge_duration_min": [30.0, 45.0],
+            "pack_voltage_charge_v": [400.0, 800.0],
+            "charge_current_a": [50.0, 25.0]
+        })
+
+        result = add_power_features(battery_data)
+
+        self.assertEqual(
+            result["average_discharge_power_kw"].tolist(),
+            [20.0, 20.0]
+        )
+
+        self.assertEqual(
+            result["average_charge_power_kw"].tolist(),
+            [20.0, 20.0]
+        )
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "energy_discharged_kwh": [10.0],
+            "discharge_duration_min": [30.0],
+            "pack_voltage_charge_v": [400.0],
+            "charge_current_a": [50.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        add_power_features(battery_data)
 
         pd.testing.assert_frame_equal(
             battery_data,
