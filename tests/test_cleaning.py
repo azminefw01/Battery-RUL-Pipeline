@@ -144,6 +144,29 @@ class TestMergeMetadata(unittest.TestCase):
             original
         )
 
+    def test_duplicate_metadata_ids_raise_error(self):
+        battery_observations = pd.DataFrame({
+            "battery_id": ["BAT-001"],
+            "cycle_index": [1],
+            "state_of_health_pct": [100.0]
+        })
+
+        battery_metadata = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001"],
+            "chemistry": ["LFP", "NMC"],
+            "manufacturer": ["Maker-A", "Maker-B"],
+            "climate_zone": ["Desert", "Nordic"],
+            "nominal_capacity_kwh": [75.0, 80.0],
+            "usage_strategy": ["Balanced", "Conservative"],
+            "dataset_split": ["train", "test"]
+        })
+
+        with self.assertRaises(pd.errors.MergeError):
+            merge_metadata(
+                battery_observations,
+                battery_metadata
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
