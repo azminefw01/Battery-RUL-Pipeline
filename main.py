@@ -62,7 +62,6 @@ def validate_cleaned_data(battery_data):
     print("Cleaned data validation passed.")
 
 
-
 def validate_engineered_data(battery_data):
     required_features = [
         "max_cycle",
@@ -194,22 +193,7 @@ def validate_engineered_data(battery_data):
     print("Feature engineering validation passed.")
 
 
-def main():
-
-    # --------------------------------------------------
-    # 1. Locate datasets
-    # --------------------------------------------------
-
-    # data_dir = Path("datasets")
-
-    PROJECT_ROOT = Path(__file__).resolve().parent
-    data_dir = PROJECT_ROOT / "datasets"
-
-
-    # --------------------------------------------------
-    # 2. Load raw datasets
-    # --------------------------------------------------
-
+def process_battery_data(data_dir):
     (
         battery_metadata,
         battery_observations,
@@ -220,13 +204,7 @@ def main():
 
     print("Raw observations:", battery_observations.shape)
 
-
-    # --------------------------------------------------
-    # 3. Clean and combine datasets
-    # --------------------------------------------------
-
     battery_data = clean_timestamp(battery_observations)
-
     battery_data = clean_pack_temperature(battery_data)
 
     battery_data = merge_metadata(
@@ -242,70 +220,20 @@ def main():
         battery_data["pack_temp_c"].isna().sum()
     )
 
-
-    # --------------------------------------------------
-    # 4. Feature engineering
-    # --------------------------------------------------
-
     battery_data = engineer_features(battery_data)
 
     validate_engineered_data(battery_data)
 
-
-    # denominator_checks = {
-    #     "cycle_gap": battery_data["cycle_gap"],
-    #     "time_since_previous_cycle_hours": (
-    #         battery_data["time_since_previous_cycle_hours"]
-    #     ),
-    #     "discharge_duration_min": (
-    #         battery_data["discharge_duration_min"]
-    #     ),
-    #     "nominal_capacity_kwh": (
-    #         battery_data["nominal_capacity_kwh"]
-    #     ),
-    #     "total_operation_time_min": (
-    #             battery_data["charge_duration_min"]
-    #             + battery_data["discharge_duration_min"]
-    #     )
-    # }
-    #
-    # print("\nDenominator validation:")
-    #
-    # for column, values in denominator_checks.items():
-    #     print(
-    #         f"{column}: "
-    #         f"missing={values.isna().sum()}, "
-    #         f"zero={(values == 0).sum()}, "
-    #         f"negative={(values < 0).sum()}"
-    #     )
-    #
-    # calculated_features = [
-    #     "soh_change_per_cycle",
-    #     "soh_change_per_hour",
-    #     "average_discharge_power_kw",
-    #     "average_charge_power_kw",
-    #     "discharge_utilization_pct",
-    #     "charge_time_fraction"
-    # ]
-    #
-    # print("\nCalculated feature diagnostics:")
-    #
-    # for column in calculated_features:
-    #     values = battery_data[column]
-    #
-    #     print(
-    #         f"{column}: "
-    #         f"missing={values.isna().sum()}, "
-    #         f"infinite={np.isinf(values).sum()}"
-    #     )
-
-
     print("After feature engineering:", battery_data.shape)
 
+    return battery_data
 
-    # --------------------------------------------------
-    # 5. EDA
-    # --------------------------------------------------
+
+def main():
+    project_root = Path(__file__).resolve().parent
+    data_dir = project_root / "datasets"
+
+    battery_data = process_battery_data(data_dir)
 
     eda_results = run_eda(battery_data)
 
