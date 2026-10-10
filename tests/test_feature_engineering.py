@@ -3,6 +3,15 @@ import unittest
 import pandas as pd
 
 from src.feature_engineering import add_lifecycle_features
+from src.feature_engineering import (
+    add_lifecycle_features,
+    add_soh_features,
+)
+from src.feature_engineering import (
+    add_lifecycle_features,
+    add_soh_features,
+    add_degradation_rate_features,
+)
 
 
 class TestAddLifecycleFeatures(unittest.TestCase):
@@ -42,6 +51,150 @@ class TestAddLifecycleFeatures(unittest.TestCase):
         original = battery_data.copy(deep=True)
 
         add_lifecycle_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
+
+class TestAddSohFeatures(unittest.TestCase):
+
+    def test_soh_features_are_calculated_correctly(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-001"],
+            "cycle_index": [1, 3, 6],
+            "state_of_health_pct": [100.0, 98.0, 95.0]
+        })
+
+        result = add_soh_features(battery_data)
+
+        self.assertEqual(
+            result["initial_soh"].tolist(),
+            [100.0, 100.0, 100.0]
+        )
+
+        self.assertEqual(
+            result["soh_degradation"].tolist(),
+            [0.0, 2.0, 5.0]
+        )
+
+        self.assertTrue(
+            pd.isna(result.loc[0, "previous_soh"])
+        )
+
+        self.assertEqual(
+            result["previous_soh"].iloc[1:].tolist(),
+            [100.0, 98.0]
+        )
+
+        self.assertTrue(
+            pd.isna(result.loc[0, "soh_change"])
+        )
+
+        self.assertEqual(
+            result["soh_change"].iloc[1:].tolist(),
+            [-2.0, -3.0]
+        )
+
+        self.assertTrue(
+            pd.isna(result.loc[0, "cycle_gap"])
+        )
+
+        self.assertEqual(
+            result["cycle_gap"].iloc[1:].tolist(),
+            [2.0, 3.0]
+        )
+
+    def test_features_are_calculated_separately_per_battery(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-002", "BAT-002"],
+            "cycle_index": [1, 2, 1, 4],
+            "state_of_health_pct": [100.0, 98.0, 95.0, 90.0]
+        })
+
+        result = add_soh_features(battery_data)
+
+        battery_002 = result[
+            result["battery_id"] == "BAT-002"
+        ]
+
+        self.assertEqual(
+            battery_002["initial_soh"].tolist(),
+            [95.0, 95.0]
+        )
+
+        self.assertTrue(
+            pd.isna(battery_002["previous_soh"].iloc[0])
+        )
+
+        self.assertEqual(
+            battery_002["soh_change"].iloc[1],
+            -5.0
+        )
+
+        self.assertEqual(
+            battery_002["cycle_gap"].iloc[1],
+            3.0
+        )
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001"],
+            "cycle_index": [1, 2],
+            "state_of_health_pct": [100.0, 98.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        add_soh_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
+
+class TestAddDegradationRateFeatures(unittest.TestCase):
+
+    def test_degradation_rates_are_calculated_correctly(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-001"],
+            "cycle_index": [1, 3, 6],
+            "soh_change": [None, -2.0, -3.0],
+            "cycle_gap": [None, 2.0, 3.0],
+            "time_since_previous_cycle_hours": [None, 4.0, 6.0]
+        })
+
+        result = add_degradation_rate_features(battery_data)
+
+        self.assertTrue(
+            pd.isna(result["soh_change_per_cycle"].iloc[0])
+        )
+
+        self.assertEqual(
+            result["soh_change_per_cycle"].iloc[1:].tolist(),
+            [-1.0, -1.0]
+        )
+
+        self.assertTrue(
+            pd.isna(result["soh_change_per_hour"].iloc[0])
+        )
+
+        self.assertEqual(
+            result["soh_change_per_hour"].iloc[1:].tolist(),
+            [-0.5, -0.5]
+        )
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001"],
+            "soh_change": [None, -2.0],
+            "cycle_gap": [None, 2.0],
+            "time_since_previous_cycle_hours": [None, 4.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        add_degradation_rate_features(battery_data)
 
         pd.testing.assert_frame_equal(
             battery_data,
