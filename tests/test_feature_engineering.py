@@ -11,6 +11,7 @@ from src.feature_engineering import (
     add_power_features,
     add_temperature_features,
     add_utilization_features,
+    engineer_features,
 )
 
 
@@ -400,6 +401,77 @@ class TestAddUtilizationFeatures(unittest.TestCase):
             battery_data,
             original
         )
+
+class TestEngineerFeatures(unittest.TestCase):
+
+    def test_all_engineered_features_are_created(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-001"],
+            "cycle_index": [1, 2, 3],
+            "state_of_health_pct": [100.0, 98.0, 95.0],
+            "equivalent_full_cycles": [1.0, 2.0, 3.0],
+            "time_since_previous_cycle_hours": [0.0, 2.0, 4.0],
+            "energy_discharged_kwh": [10.0, 12.0, 15.0],
+            "discharge_duration_min": [30.0, 30.0, 45.0],
+            "pack_voltage_charge_v": [400.0, 400.0, 400.0],
+            "charge_current_a": [50.0, 50.0, 50.0],
+            "pack_temp_c": [30.0, 31.0, 32.0],
+            "ambient_temp_c": [25.0, 25.0, 26.0],
+            "nominal_capacity_kwh": [60.0, 60.0, 60.0],
+            "charge_duration_min": [40.0, 40.0, 45.0]
+        })
+
+        result = engineer_features(battery_data)
+
+        expected_columns = [
+            "max_cycle",
+            "cycle_progress",
+            "initial_soh",
+            "soh_degradation",
+            "previous_soh",
+            "soh_change",
+            "cycle_gap",
+            "soh_change_per_cycle",
+            "soh_change_per_hour",
+            "efc_change",
+            "efc_change_per_cycle",
+            "average_discharge_power_kw",
+            "average_charge_power_kw",
+            "pack_temp_rise_c",
+            "discharge_utilization_pct",
+            "charge_time_fraction"
+        ]
+
+        for column in expected_columns:
+            with self.subTest(column=column):
+                self.assertIn(column, result.columns)
+
+    def test_original_dataframe_is_not_modified(self):
+        battery_data = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001"],
+            "cycle_index": [1, 2],
+            "state_of_health_pct": [100.0, 98.0],
+            "equivalent_full_cycles": [1.0, 2.0],
+            "time_since_previous_cycle_hours": [0.0, 2.0],
+            "energy_discharged_kwh": [10.0, 12.0],
+            "discharge_duration_min": [30.0, 30.0],
+            "pack_voltage_charge_v": [400.0, 400.0],
+            "charge_current_a": [50.0, 50.0],
+            "pack_temp_c": [30.0, 31.0],
+            "ambient_temp_c": [25.0, 25.0],
+            "nominal_capacity_kwh": [60.0, 60.0],
+            "charge_duration_min": [40.0, 40.0]
+        })
+
+        original = battery_data.copy(deep=True)
+
+        engineer_features(battery_data)
+
+        pd.testing.assert_frame_equal(
+            battery_data,
+            original
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
