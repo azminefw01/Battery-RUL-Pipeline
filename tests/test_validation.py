@@ -168,6 +168,27 @@ class TestValidateEngineeredData(unittest.TestCase):
         ):
             validate_engineered_data(battery_data)
 
+    def test_unexpected_missing_value_raises_error(self):
+        battery_data = self.battery_data.copy()
+        battery_data.loc[0, "average_discharge_power_kw"] = np.nan
+
+        with self.assertRaisesRegex(
+            ValueError, "Unexpected missing values detected"
+        ):
+            validate_engineered_data(battery_data)
+
+    def test_inconsistent_rul_missing_pattern_raises_error(self):
+        battery_data = self.battery_data.copy()
+
+        # BAT-002 has eol_reached=False, so both RUL values
+        # should be missing. Make one of them non-missing.
+        battery_data.loc[2, "remaining_useful_cycles"] = 0.0
+
+        with self.assertRaisesRegex(
+            ValueError, "Unexpected missing-value pattern"
+        ):
+            validate_engineered_data(battery_data)
+
 
 if __name__ == "__main__":
     unittest.main()
