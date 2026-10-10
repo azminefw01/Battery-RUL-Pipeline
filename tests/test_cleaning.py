@@ -4,6 +4,11 @@ import pandas as pd
 
 from src.cleaning import clean_timestamp
 from src.cleaning import clean_pack_temperature
+from src.cleaning import (
+    clean_timestamp,
+    clean_pack_temperature,
+    merge_metadata,
+)
 
 
 class TestCleanTimestamp(unittest.TestCase):
@@ -68,6 +73,71 @@ class TestCleanPackTemperature(unittest.TestCase):
         original = battery_observations.copy(deep=True)
 
         clean_pack_temperature(battery_observations)
+
+        pd.testing.assert_frame_equal(
+            battery_observations,
+            original
+        )
+
+class TestMergeMetadata(unittest.TestCase):
+
+    def test_metadata_is_merged_correctly(self):
+        battery_observations = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-001", "BAT-002"],
+            "cycle_index": [1, 2, 1],
+            "state_of_health_pct": [100.0, 99.5, 100.0]
+        })
+
+        battery_metadata = pd.DataFrame({
+            "battery_id": ["BAT-001", "BAT-002"],
+            "chemistry": ["LFP", "NMC"],
+            "manufacturer": ["Maker-A", "Maker-B"],
+            "climate_zone": ["Desert", "Nordic"],
+            "nominal_capacity_kwh": [75.0, 80.0],
+            "usage_strategy": ["Balanced", "Conservative"],
+            "dataset_split": ["train", "test"]
+        })
+
+        result = merge_metadata(
+            battery_observations,
+            battery_metadata
+        )
+
+        self.assertEqual(len(result), len(battery_observations))
+
+        self.assertEqual(
+            result["chemistry"].tolist(),
+            ["LFP", "LFP", "NMC"]
+        )
+
+        self.assertEqual(
+            result["climate_zone"].tolist(),
+            ["Desert", "Desert", "Nordic"]
+        )
+
+    def test_original_observations_are_not_modified(self):
+        battery_observations = pd.DataFrame({
+            "battery_id": ["BAT-001"],
+            "cycle_index": [1],
+            "state_of_health_pct": [100.0]
+        })
+
+        battery_metadata = pd.DataFrame({
+            "battery_id": ["BAT-001"],
+            "chemistry": ["LFP"],
+            "manufacturer": ["Maker-A"],
+            "climate_zone": ["Desert"],
+            "nominal_capacity_kwh": [75.0],
+            "usage_strategy": ["Balanced"],
+            "dataset_split": ["train"]
+        })
+
+        original = battery_observations.copy(deep=True)
+
+        merge_metadata(
+            battery_observations,
+            battery_metadata
+        )
 
         pd.testing.assert_frame_equal(
             battery_observations,
