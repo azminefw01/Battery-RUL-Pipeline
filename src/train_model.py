@@ -7,6 +7,7 @@ from sklearn.ensemble import (
 )
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import Pipeline
+from sklearn.inspection import permutation_importance
 
 from src.model_data import load_model_data, prepare_model_data
 from src.model_preprocessing import build_preprocessor
@@ -25,10 +26,10 @@ def main():
     X_validation = X.loc[validation_mask]
     y_validation = y.loc[validation_mask]
 
-    test_mask = dataset_split == "Test"
-
-    X_test = X.loc[test_mask]
-    y_test = y.loc[test_mask]
+    # test_mask = dataset_split == "Test"
+    #
+    # X_test = X.loc[test_mask]
+    # y_test = y.loc[test_mask]
 
     model = Pipeline(
         steps=[
@@ -189,51 +190,85 @@ def main():
         ).round(2)
     )
 
-    # Final held-out test evaluation
-    test_predictions = boosting_model.predict(X_test)
-
-    print("\nFinal Test Results — HistGradientBoosting")
-    print("-----------------------------------------")
-    print(f"MAE:  {mean_absolute_error(y_test, test_predictions):.2f} cycles")
-    print(
-        f"RMSE: {mean_squared_error(y_test, test_predictions) ** 0.5:.2f} cycles"
+    importance = permutation_importance(
+        boosting_model,
+        X_validation,
+        y_validation,
+        scoring="neg_mean_absolute_error",
+        n_repeats=3,
+        random_state=42,
+        n_jobs=-1,
     )
-    print(f"R²:   {r2_score(y_test, test_predictions):.4f}")
 
-
-    test_results = pd.DataFrame({
-        "actual_rul": y_test.to_numpy(),
-        "predicted_rul": test_predictions,
+    feature_importance = pd.DataFrame({
+        "feature": X_validation.columns,
+        "importance": importance.importances_mean,
     })
 
-    test_results["prediction_error"] = (
-        test_results["predicted_rul"]
-        - test_results["actual_rul"]
-    )
-
-    test_results["absolute_error"] = (
-        test_results["prediction_error"].abs()
-    )
-
-    test_results["rul_range"] = pd.cut(
-        test_results["actual_rul"],
-        bins=[-1, 100, 300, 600, float("inf")],
-        labels=["0–100", "101–300", "301–600", "601+"],
-    )
-
-    print("\nTest performance by actual RUL range")
-    print("------------------------------------")
+    print("\nPermutation importance — selected features")
+    print("-------------------------------------------")
 
     print(
-        test_results.groupby(
-            "rul_range", observed=False
-        ).agg(
-            observations=("actual_rul", "size"),
-            mae=("absolute_error", "mean"),
-            mean_error=("prediction_error", "mean"),
-            median_error=("prediction_error", "median"),
-        ).round(2)
+        feature_importance[
+            feature_importance["feature"].isin([
+                "time_since_previous_cycle_hours",
+                "soh_change_per_hour",
+                "soh_change",
+                "state_of_health_pct",
+                "cycle_index",
+                "equivalent_full_cycles",
+            ])
+        ]
+        .sort_values("importance", ascending=False)
+        .round(4)
+        .to_string(index=False)
     )
+
+    # Final held-out test evaluation
+    # test_predictions = boosting_model.predict(X_test)
+    #
+    # print("\nFinal Test Results — HistGradientBoosting")
+    # print("-----------------------------------------")
+    # print(f"MAE:  {mean_absolute_error(y_test, test_predictions):.2f} cycles")
+    # print(
+    #     f"RMSE: {mean_squared_error(y_test, test_predictions) ** 0.5:.2f} cycles"
+    # )
+    # print(f"R²:   {r2_score(y_test, test_predictions):.4f}")
+    #
+    #
+    # test_results = pd.DataFrame({
+    #     "actual_rul": y_test.to_numpy(),
+    #     "predicted_rul": test_predictions,
+    # })
+    #
+    # test_results["prediction_error"] = (
+    #     test_results["predicted_rul"]
+    #     - test_results["actual_rul"]
+    # )
+    #
+    # test_results["absolute_error"] = (
+    #     test_results["prediction_error"].abs()
+    # )
+    #
+    # test_results["rul_range"] = pd.cut(
+    #     test_results["actual_rul"],
+    #     bins=[-1, 100, 300, 600, float("inf")],
+    #     labels=["0–100", "101–300", "301–600", "601+"],
+    # )
+    #
+    # print("\nTest performance by actual RUL range")
+    # print("------------------------------------")
+    #
+    # print(
+    #     test_results.groupby(
+    #         "rul_range", observed=False
+    #     ).agg(
+    #         observations=("actual_rul", "size"),
+    #         mae=("absolute_error", "mean"),
+    #         mean_error=("prediction_error", "mean"),
+    #         median_error=("prediction_error", "median"),
+    #     ).round(2)
+    # )
 
 
 if __name__ == "__main__":
