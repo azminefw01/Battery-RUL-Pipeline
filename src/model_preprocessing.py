@@ -24,7 +24,7 @@ NUMERIC_FEATURES = [
     "pack_temp_c",
     "pack_temp_rise_c",
     "cooling_active",
-    "cumulative_high_temp_hours",
+    # "cumulative_high_temp_hours",
     "soc_start_pct",
     "soc_end_pct",
     "depth_of_discharge_pct",

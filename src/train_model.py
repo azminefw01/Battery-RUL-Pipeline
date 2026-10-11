@@ -25,6 +25,11 @@ def main():
     X_validation = X.loc[validation_mask]
     y_validation = y.loc[validation_mask]
 
+    test_mask = dataset_split == "Test"
+
+    X_test = X.loc[test_mask]
+    y_test = y.loc[test_mask]
+
     model = Pipeline(
         steps=[
             ("preprocessor", build_preprocessor()),
@@ -179,6 +184,52 @@ def main():
                 "prediction_error",
                 lambda errors: errors.abs().mean(),
             ),
+            mean_error=("prediction_error", "mean"),
+            median_error=("prediction_error", "median"),
+        ).round(2)
+    )
+
+    # Final held-out test evaluation
+    test_predictions = boosting_model.predict(X_test)
+
+    print("\nFinal Test Results — HistGradientBoosting")
+    print("-----------------------------------------")
+    print(f"MAE:  {mean_absolute_error(y_test, test_predictions):.2f} cycles")
+    print(
+        f"RMSE: {mean_squared_error(y_test, test_predictions) ** 0.5:.2f} cycles"
+    )
+    print(f"R²:   {r2_score(y_test, test_predictions):.4f}")
+
+
+    test_results = pd.DataFrame({
+        "actual_rul": y_test.to_numpy(),
+        "predicted_rul": test_predictions,
+    })
+
+    test_results["prediction_error"] = (
+        test_results["predicted_rul"]
+        - test_results["actual_rul"]
+    )
+
+    test_results["absolute_error"] = (
+        test_results["prediction_error"].abs()
+    )
+
+    test_results["rul_range"] = pd.cut(
+        test_results["actual_rul"],
+        bins=[-1, 100, 300, 600, float("inf")],
+        labels=["0–100", "101–300", "301–600", "601+"],
+    )
+
+    print("\nTest performance by actual RUL range")
+    print("------------------------------------")
+
+    print(
+        test_results.groupby(
+            "rul_range", observed=False
+        ).agg(
+            observations=("actual_rul", "size"),
+            mae=("absolute_error", "mean"),
             mean_error=("prediction_error", "mean"),
             median_error=("prediction_error", "median"),
         ).round(2)
