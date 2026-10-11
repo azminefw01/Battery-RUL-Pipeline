@@ -81,5 +81,24 @@ def main():
         ).round(2)
     )
 
+    validation_results["prediction_error"] = (
+            validation_results["predicted_rul"]
+            - validation_results["actual_rul"]
+    )
+
+    print("\nPrediction bias by actual RUL range")
+    print("------------------------------------")
+
+    print(
+        validation_results.groupby(
+            "rul_range", observed=False
+        ).agg(
+            observations=("actual_rul", "size"),
+            mean_error=("prediction_error", "mean"),
+            median_error=("prediction_error", "median"),
+        ).round(2)
+    )
+
+
 if __name__ == "__main__":
     main()
