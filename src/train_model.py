@@ -1,7 +1,10 @@
 import pandas as pd
-from sklearn.dummy import DummyRegressor
 
-from sklearn.ensemble import RandomForestRegressor
+from sklearn.dummy import DummyRegressor
+from sklearn.ensemble import (
+    HistGradientBoostingRegressor,
+    RandomForestRegressor,
+)
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.pipeline import Pipeline
 
@@ -114,6 +117,72 @@ def main():
         f"RMSE: {mean_squared_error(y_validation, baseline_predictions) ** 0.5:.2f} cycles"
     )
     print(f"R²:   {r2_score(y_validation, baseline_predictions):.4f}")
+
+    # HistGradientBoosting model
+    boosting_model = Pipeline(
+        steps=[
+            ("preprocessor", build_preprocessor()),
+            (
+                "regressor",
+
+                HistGradientBoostingRegressor(
+                    max_iter=300,
+                    learning_rate=0.05,
+                    max_leaf_nodes=15,
+                    min_samples_leaf=30,
+                    l2_regularization=2.0,
+                    random_state=42,
+                ),
+            ),
+        ]
+    )
+
+    boosting_model.fit(X_train, y_train)
+
+    boosting_predictions = boosting_model.predict(X_validation)
+
+    print("\nHistGradientBoosting results")
+    print("----------------------------")
+    print(
+        f"MAE:  {mean_absolute_error(y_validation, boosting_predictions):.2f} cycles"
+    )
+    print(
+        f"RMSE: {mean_squared_error(y_validation, boosting_predictions) ** 0.5:.2f} cycles"
+    )
+    print(f"R²:   {r2_score(y_validation, boosting_predictions):.4f}")
+
+    boosting_results = pd.DataFrame({
+        "actual_rul": y_validation.to_numpy(),
+        "predicted_rul": boosting_predictions,
+    })
+
+    boosting_results["prediction_error"] = (
+            boosting_results["predicted_rul"]
+            - boosting_results["actual_rul"]
+    )
+
+    boosting_results["rul_range"] = pd.cut(
+        boosting_results["actual_rul"],
+        bins=[-1, 100, 300, 600, float("inf")],
+        labels=["0–100", "101–300", "301–600", "601+"],
+    )
+
+    print("\nHistGradientBoosting bias by actual RUL range")
+    print("--------------------------------------------")
+
+    print(
+        boosting_results.groupby(
+            "rul_range", observed=False
+        ).agg(
+            observations=("actual_rul", "size"),
+            mae=(
+                "prediction_error",
+                lambda errors: errors.abs().mean(),
+            ),
+            mean_error=("prediction_error", "mean"),
+            median_error=("prediction_error", "median"),
+        ).round(2)
+    )
 
 
 if __name__ == "__main__":
