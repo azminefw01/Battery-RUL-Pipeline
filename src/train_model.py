@@ -53,6 +53,33 @@ def main():
     print(f"RMSE: {rmse:.2f} cycles")
     print(f"R²:   {r2:.4f}")
 
+    validation_results = pd.DataFrame({
+        "actual_rul": y_validation.to_numpy(),
+        "predicted_rul": predictions,
+    })
+
+    validation_results["absolute_error"] = (
+        validation_results["actual_rul"]
+        - validation_results["predicted_rul"]
+    ).abs()
+
+    validation_results["rul_range"] = pd.cut(
+        validation_results["actual_rul"],
+        bins=[-1, 100, 300, 600, float("inf")],
+        labels=["0–100", "101–300", "301–600", "601+"],
+    )
+
+    print("\nValidation performance by actual RUL range")
+    print("-------------------------------------------")
+
+    print(
+        validation_results.groupby(
+            "rul_range", observed=False
+        ).agg(
+            observations=("actual_rul", "size"),
+            mae=("absolute_error", "mean"),
+        ).round(2)
+    )
 
 if __name__ == "__main__":
     main()
