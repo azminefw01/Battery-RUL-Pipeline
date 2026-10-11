@@ -1,268 +1,91 @@
-# from pathlib import Path
-# import pandas as pd
-#
-# # project_root = Path(__file__).resolve().parent.parent
-# #
-# # observations_path = (
-# #     project_root / "datasets" / "battery_observations.csv"
-# # )
-# #
-# # observations = pd.read_csv(observations_path)
-# #
-# # print("Raw observations:", len(observations))
-# # print(
-# #     "Raw missing pack temperatures:",
-# #     observations["pack_temp_c"].isna().sum()
-# # )
-#
-# import pandas as pd
-# import numpy as np
-#
-# from pathlib import Path
-#
-# from src.ingestion import load_datasets
-# from src.cleaning import (
-#     clean_timestamp,
-#     clean_pack_temperature,
-#     merge_metadata,
-# )
-# from src.feature_engineering import engineer_features
-# from src.eda import run_eda
-#
-#
-# def validate_cleaned_data(battery_data):
-#     required_columns = [
-#         "battery_id",
-#         "cycle_index",
-#         "timestamp",
-#         "state_of_health_pct",
-#         "pack_temp_c",
-#         "chemistry",
-#         "climate_zone",
-#         "usage_strategy"
-#     ]
-#
-#     missing_columns = [
-#         column
-#         for column in required_columns
-#         if column not in battery_data.columns
-#     ]
-#
-#     if missing_columns:
-#         raise ValueError(
-#             f"Missing required columns: {missing_columns}"
-#         )
-#
-#     if battery_data.empty:
-#         raise ValueError("The cleaned dataset is empty.")
-#
-#     if battery_data["battery_id"].isna().any():
-#         raise ValueError("Missing battery IDs detected.")
-#
-#     if battery_data.duplicated(
-#         subset=["battery_id", "cycle_index"]
-#     ).any():
-#         raise ValueError(
-#             "Duplicate battery-cycle records detected."
-#         )
-#
-#     if battery_data["chemistry"].isna().any():
-#         raise ValueError(
-#             "Some observations have no matched battery metadata."
-#         )
-#
-#     if battery_data["climate_zone"].isna().any():
-#         raise ValueError(
-#             "Some observations have no matched climate zone."
-#         )
-#
-#     print("Cleaned data validation passed.")
-#
-#
-# def validate_engineered_data(battery_data):
-#     required_features = [
-#         "max_cycle",
-#         "cycle_progress",
-#         "initial_soh",
-#         "previous_soh",
-#         "soh_degradation",
-#         "soh_change",
-#         "cycle_gap",
-#         "soh_change_per_cycle",
-#         "soh_change_per_hour",
-#         "efc_change",
-#         "efc_change_per_cycle",
-#         "average_discharge_power_kw",
-#         "average_charge_power_kw",
-#         "pack_temp_rise_c",
-#         "discharge_utilization_pct",
-#         "charge_time_fraction",
-#     ]
-#
-#     required_columns = required_features + [
-#         "pack_temp_c",
-#         "remaining_useful_cycles",
-#         "remaining_useful_efc",
-#         "eol_reached",
-#     ]
-#
-#     missing_columns = [
-#         column
-#         for column in required_columns
-#         if column not in battery_data.columns
-#     ]
-#
-#     if missing_columns:
-#         raise ValueError(
-#             f"Missing engineered features: {missing_columns}"
-#         )
-#
-#     if battery_data.empty:
-#         raise ValueError("The engineered dataset is empty.")
-#
-#     if battery_data["max_cycle"].isna().any():
-#         raise ValueError("Missing maximum cycle values.")
-#
-#     if battery_data["cycle_progress"].isna().any():
-#         raise ValueError("Missing cycle progress values.")
-#
-#     if not battery_data["cycle_progress"].between(0, 1).all():
-#         raise ValueError(
-#             "Cycle progress contains values outside 0–1."
-#         )
-#
-#     numeric_features = [
-#         "cycle_progress",
-#         "soh_degradation",
-#         "soh_change_per_cycle",
-#         "soh_change_per_hour",
-#         "efc_change_per_cycle",
-#         "average_discharge_power_kw",
-#         "average_charge_power_kw",
-#         "pack_temp_rise_c",
-#         "discharge_utilization_pct",
-#         "charge_time_fraction",
-#     ]
-#
-#     non_numeric_features = [
-#         column
-#         for column in numeric_features
-#         if not pd.api.types.is_numeric_dtype(battery_data[column])
-#     ]
-#
-#     if non_numeric_features:
-#         raise ValueError(
-#             f"Non-numeric engineered features detected: "
-#             f"{non_numeric_features}"
-#         )
-#
-#     infinite_counts = np.isinf(
-#         battery_data[numeric_features]
-#     ).sum()
-#
-#     infinite_features = infinite_counts[infinite_counts > 0]
-#
-#     if not infinite_features.empty:
-#         raise ValueError(
-#             f"Infinite values detected: {infinite_features.to_dict()}"
-#         )
-#
-#     expected_missing_features = {
-#         "previous_soh",
-#         "soh_change",
-#         "cycle_gap",
-#         "soh_change_per_cycle",
-#         "soh_change_per_hour",
-#         "efc_change",
-#         "efc_change_per_cycle",
-#         "pack_temp_c",
-#         "pack_temp_rise_c",
-#         "remaining_useful_cycles",
-#         "remaining_useful_efc",
-#     }
-#
-#     missing_counts = battery_data.isna().sum()
-#     missing_counts = missing_counts[missing_counts > 0]
-#
-#     unexpected_missing = {
-#         column: int(count)
-#         for column, count in missing_counts.items()
-#         if column not in expected_missing_features
-#     }
-#
-#     if unexpected_missing:
-#         raise ValueError(
-#             f"Unexpected missing values detected: {unexpected_missing}"
-#         )
-#
-#     expected_rul_missing = ~battery_data["eol_reached"].astype(bool)
-#
-#     for column in [
-#         "remaining_useful_cycles",
-#         "remaining_useful_efc",
-#     ]:
-#         if not battery_data[column].isna().equals(expected_rul_missing):
-#             raise ValueError(
-#                 f"Unexpected missing-value pattern in {column}."
-#             )
-#
-#     print("Missing-value validation passed.")
-#     print("Feature engineering validation passed.")
-#
-#
-# def process_battery_data(data_dir):
-#     (
-#         battery_metadata,
-#         battery_observations,
-#         test_batteries,
-#         train_batteries,
-#         validation_batteries
-#     ) = load_datasets(data_dir)
-#
-#     print("Raw observations:", battery_observations.shape)
-#
-#     battery_data = clean_timestamp(battery_observations)
-#     battery_data = clean_pack_temperature(battery_data)
-#
-#     battery_data = merge_metadata(
-#         battery_data,
-#         battery_metadata
-#     )
-#
-#     validate_cleaned_data(battery_data)
-#
-#     print("After cleaning and merging:", battery_data.shape)
-#     print(
-#         "Missing pack temperature:",
-#         battery_data["pack_temp_c"].isna().sum()
-#     )
-#
-#     battery_data = engineer_features(battery_data)
-#
-#     validate_engineered_data(battery_data)
-#
-#     print("After feature engineering:", battery_data.shape)
-#
-#     return battery_data
-#
-#
-# def main():
-#     project_root = Path(__file__).resolve().parent.parent
-#     data_dir = project_root / "datasets"
-#
-#     battery_data = process_battery_data(data_dir)
-#
-#     print("\nFinal processed-data schema:")
-#     print(battery_data.dtypes.to_string())
-#
-#     print("\nFinal column count:")
-#     print(len(battery_data.columns))
-#
-#     print("\nFinal dataset shape:")
-#     print(battery_data.shape)
-#
-#     # eda_results = run_eda(battery_data)
-#
-#
-# if __name__ == "__main__":
-#     main()
+import pandas as pd
+
+from rough_drafts.Cleaning import battery_data
+from src.ingestion import (load_datasets)
+from src.feature_engineering import add_degradation_rate_features
+
+# Use a copy so the original data remains unchanged.
+check_data = battery_data.copy()
+
+check_data["timestamp"] = pd.to_datetime(check_data["timestamp"])
+check_data = check_data.sort_values(["battery_id", "cycle_index"])
+
+previous_timestamp = (
+    check_data.groupby("battery_id")["timestamp"].shift(1)
+)
+
+check_data["expected_hours"] = (
+    check_data["timestamp"] - previous_timestamp
+).dt.total_seconds() / 3600
+
+# Recalculate the feature using the updated function.
+check_data = add_degradation_rate_features(check_data)
+
+# Compare the function output with the independently calculated value.
+valid_rows = check_data["expected_hours"].notna()
+
+check_data["interval_difference"] = (
+    check_data["time_since_previous_cycle_hours"]
+    - check_data["expected_hours"]
+)
+
+print("Non-first observations:", int(valid_rows.sum()))
+print(
+    "Mismatches over 0.000001 hours:",
+    int(
+        (
+            check_data.loc[valid_rows, "interval_difference"].abs()
+            > 0.000001
+        ).sum()
+    ),
+)
+print(
+    "Missing corrected intervals:",
+    int(check_data.loc[valid_rows, "time_since_previous_cycle_hours"].isna().sum()),
+)
+print(
+    "Non-positive corrected intervals:",
+    int(
+        (
+            check_data.loc[valid_rows, "time_since_previous_cycle_hours"]
+            <= 0
+        ).sum()
+    ),
+)
+
+import numpy as np
+
+valid_rows = (
+    check_data["soh_change"].notna()
+    & check_data["time_since_previous_cycle_hours"].notna()
+)
+
+expected_rate = (
+    check_data.loc[valid_rows, "soh_change"]
+    / check_data.loc[valid_rows, "time_since_previous_cycle_hours"]
+)
+
+actual_rate = check_data.loc[valid_rows, "soh_change_per_hour"]
+
+print(
+    "Rate mismatches:",
+    int(
+        ~np.isclose(
+            actual_rate.to_numpy(),
+            expected_rate.to_numpy(),
+            rtol=1e-9,
+            atol=1e-9,
+            equal_nan=True,
+        ).all()
+    ),
+)
+
+print(
+    "Infinite rates:",
+    int(np.isinf(check_data["soh_change_per_hour"]).sum()),
+)
+
+print(
+    "Missing rates:",
+    int(check_data["soh_change_per_hour"].isna().sum()),
+)

@@ -58,9 +58,22 @@ def add_soh_features(battery_data):
 def add_degradation_rate_features(battery_data):
     battery_data = battery_data.copy()
 
+    battery_data = battery_data.sort_values(
+        ["battery_id", "cycle_index"]
+    )
+
+    battery_group = battery_data.groupby("battery_id")
+
+    # Recalculate elapsed time from consecutive observation timestamps.
+    previous_timestamp = battery_group["timestamp"].shift(1)
+
+    battery_data["time_since_previous_cycle_hours"] = (
+        battery_data["timestamp"] - previous_timestamp
+    ).dt.total_seconds() / 3600
+
+    # Calculate SOH degradation rates using the corrected intervals.
     battery_data["soh_change_per_cycle"] = (
-        battery_data["soh_change"]
-        / battery_data["cycle_gap"]
+        battery_data["soh_change"] / battery_data["cycle_gap"]
     )
 
     battery_data["soh_change_per_hour"] = (

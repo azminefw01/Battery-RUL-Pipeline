@@ -154,6 +154,7 @@ def validate_engineered_data(battery_data):
         "previous_soh",
         "soh_change",
         "cycle_gap",
+        "time_since_previous_cycle_hours",
         "soh_change_per_cycle",
         "soh_change_per_hour",
         "efc_change",
