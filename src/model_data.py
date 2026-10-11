@@ -36,3 +36,20 @@ def load_model_data():
         engine.dispose()
 
     return model_data
+
+def prepare_model_data(model_data):
+    target_column = "remaining_useful_cycles"
+
+    excluded_columns = [
+        "battery_id",
+        "timestamp",
+        "dataset_split",
+        target_column,
+    ]
+
+    X = model_data.drop(columns=excluded_columns)
+    y = model_data[target_column]
+    dataset_split = model_data["dataset_split"]
+    battery_id = model_data["battery_id"]
+
+    return X, y, dataset_split, battery_id
