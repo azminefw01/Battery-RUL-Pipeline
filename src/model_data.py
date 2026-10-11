@@ -1,10 +1,26 @@
 import pandas as pd
 
-from src.database import get_connection
+from sqlalchemy import create_engine, URL
+
+from src.database import PROJECT_ROOT
+import os
+from dotenv import load_dotenv
+
+
+load_dotenv(PROJECT_ROOT / ".env")
 
 
 def load_model_data():
-    connection = get_connection()
+    connection_url = URL.create(
+        drivername="mysql+mysqlconnector",
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        host=os.getenv("DB_HOST", "localhost"),
+        port=int(os.getenv("DB_PORT", "3306")),
+        database=os.getenv("DB_NAME"),
+    )
+
+    engine = create_engine(connection_url)
 
     try:
         query = """
@@ -13,9 +29,10 @@ def load_model_data():
             ORDER BY battery_id, cycle_index
         """
 
-        model_data = pd.read_sql(query, connection)
+        with engine.connect() as connection:
+            model_data = pd.read_sql(query, connection)
 
     finally:
-        connection.close()
+        engine.dispose()
 
     return model_data
