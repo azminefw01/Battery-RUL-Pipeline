@@ -1,4 +1,3 @@
-import math
 import pandas as pd
 
 from src.database import get_connection
@@ -159,6 +158,37 @@ def load_battery_observations(observations_path, batch_size=1000):
     insert_sql = f"""
         INSERT INTO battery_observations ({columns_sql})
         VALUES ({placeholders})
+        ON DUPLICATE KEY UPDATE
+            timestamp = VALUES(timestamp),
+            battery_age_days = VALUES(battery_age_days),
+            time_since_previous_cycle_hours =
+                VALUES(time_since_previous_cycle_hours),
+            equivalent_full_cycles = VALUES(equivalent_full_cycles),
+            soc_start_pct = VALUES(soc_start_pct),
+            soc_end_pct = VALUES(soc_end_pct),
+            depth_of_discharge_pct = VALUES(depth_of_discharge_pct),
+            high_soc_exposure_fraction = VALUES(high_soc_exposure_fraction),
+            low_soc_exposure_fraction = VALUES(low_soc_exposure_fraction),
+            charge_c_rate = VALUES(charge_c_rate),
+            discharge_c_rate = VALUES(discharge_c_rate),
+            charge_current_a = VALUES(charge_current_a),
+            discharge_current_a = VALUES(discharge_current_a),
+            charge_duration_min = VALUES(charge_duration_min),
+            discharge_duration_min = VALUES(discharge_duration_min),
+            energy_discharged_kwh = VALUES(energy_discharged_kwh),
+            ambient_temp_c = VALUES(ambient_temp_c),
+            pack_temp_c = VALUES(pack_temp_c),
+            cumulative_high_temp_hours = VALUES(cumulative_high_temp_hours),
+            cooling_active = VALUES(cooling_active),
+            pack_voltage_mean_v = VALUES(pack_voltage_mean_v),
+            pack_voltage_charge_v = VALUES(pack_voltage_charge_v),
+            pack_voltage_discharge_v = VALUES(pack_voltage_discharge_v),
+            state_of_health_pct = VALUES(state_of_health_pct),
+            eol_reached = VALUES(eol_reached),
+            remaining_useful_cycles = VALUES(remaining_useful_cycles),
+            remaining_useful_efc = VALUES(remaining_useful_efc),
+            degradation_status = VALUES(degradation_status),
+            internal_resistance_mOhm = VALUES(internal_resistance_mOhm)
     """
 
     if batch_size < 1:
