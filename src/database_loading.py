@@ -1,4 +1,4 @@
-
+import math
 import pandas as pd
 
 from src.database import get_connection
@@ -71,3 +71,116 @@ def load_battery_metadata(metadata_path):
         connection.close()
 
     return len(metadata)
+
+
+def load_battery_observations(observations_path, batch_size=1000):
+    observations = pd.read_csv(observations_path)
+
+    expected_columns = [
+        "battery_id",
+        "timestamp",
+        "cycle_index",
+        "battery_age_days",
+        "time_since_previous_cycle_hours",
+        "equivalent_full_cycles",
+        "soc_start_pct",
+        "soc_end_pct",
+        "depth_of_discharge_pct",
+        "high_soc_exposure_fraction",
+        "low_soc_exposure_fraction",
+        "charge_c_rate",
+        "discharge_c_rate",
+        "charge_current_a",
+        "discharge_current_a",
+        "charge_duration_min",
+        "discharge_duration_min",
+        "energy_discharged_kwh",
+        "ambient_temp_c",
+        "pack_temp_c",
+        "cumulative_high_temp_hours",
+        "cooling_active",
+        "pack_voltage_mean_v",
+        "pack_voltage_charge_v",
+        "pack_voltage_discharge_v",
+        "state_of_health_pct",
+        "eol_reached",
+        "remaining_useful_cycles",
+        "remaining_useful_efc",
+        "degradation_status",
+        "internal_resistance_mOhm",
+    ]
+
+    missing_columns = set(expected_columns) - set(observations.columns)
+
+    if missing_columns:
+        raise ValueError(
+            f"Missing observation columns: {sorted(missing_columns)}"
+        )
+
+    observations = observations[expected_columns].copy()
+
+    if observations["battery_id"].isna().any():
+        raise ValueError("Observations contain missing battery IDs.")
+
+    if observations["cycle_index"].isna().any():
+        raise ValueError("Observations contain missing cycle indices.")
+
+    if observations.duplicated(["battery_id", "cycle_index"]).any():
+        raise ValueError("Duplicate battery-cycle observations detected.")
+
+    observations["timestamp"] = pd.to_datetime(
+        observations["timestamp"],
+        errors="raise",
+    )
+
+    if observations["timestamp"].isna().any():
+        raise ValueError("Observations contain missing timestamps.")
+
+    # MySQL DATETIME(6) stores microseconds, not nanoseconds.
+    observations["timestamp"] = observations["timestamp"].dt.floor("us")
+
+    # Convert pandas missing values to Python None, which the connector
+    # sends to MySQL as SQL NULL.
+    records = []
+    for row in observations.itertuples(index=False, name=None):
+        converted_row = []
+        for value in row:
+            if pd.isna(value):
+                converted_row.append(None)
+            elif isinstance(value, pd.Timestamp):
+                converted_row.append(value.to_pydatetime())
+            else:
+                converted_row.append(value)
+        records.append(tuple(converted_row))
+
+    columns_sql = ", ".join(f"`{column}`" for column in expected_columns)
+    placeholders = ", ".join(["%s"] * len(expected_columns))
+
+    insert_sql = f"""
+        INSERT INTO battery_observations ({columns_sql})
+        VALUES ({placeholders})
+    """
+
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1.")
+
+    connection = get_connection()
+
+    try:
+        cursor = connection.cursor()
+
+        for start in range(0, len(records), batch_size):
+            batch = records[start:start + batch_size]
+            cursor.executemany(insert_sql, batch)
+
+        connection.commit()
+        cursor.close()
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        connection.close()
+
+    return len(records)
