@@ -1,4 +1,5 @@
 import pandas as pd
+from sklearn.dummy import DummyRegressor
 
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -98,6 +99,21 @@ def main():
             median_error=("prediction_error", "median"),
         ).round(2)
     )
+
+    baseline = DummyRegressor(strategy="mean")
+    baseline.fit(X_train, y_train)
+
+    baseline_predictions = baseline.predict(X_validation)
+
+    print("\nDummy baseline")
+    print("--------------")
+    print(
+        f"MAE:  {mean_absolute_error(y_validation, baseline_predictions):.2f} cycles"
+    )
+    print(
+        f"RMSE: {mean_squared_error(y_validation, baseline_predictions) ** 0.5:.2f} cycles"
+    )
+    print(f"R²:   {r2_score(y_validation, baseline_predictions):.4f}")
 
 
 if __name__ == "__main__":
